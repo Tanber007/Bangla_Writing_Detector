@@ -1,0 +1,44 @@
+# Large Model Weights & Archives (Hosted on Hugging Face: Tanber5838/banglalekha-ai-models)
+*.pth
+*.pt
+*.bin
+*.zip
+*.tar
+*.gz
+*.h5
+*.keras
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Node dependencies & local builds
+node_modules/
+dist/
+.next/
+.turbo/
+build/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Hugging Face deployment working folder
+hf_space_backend/
+
+# Temporary diagnostic scripts
+deploy_run.py
+upload_models_to_hub.py
+verify_backend_e2e.py
+
+# OS metadata & secrets
+.DS_Store
+Thumbs.db
+.env
+.env.local
+.env.*.local
+*.log
