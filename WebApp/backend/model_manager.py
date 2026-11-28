@@ -149,7 +149,7 @@ class MultiModelInferenceEngine:
 
     def _load_all_models(self):
         """Builds and loads weights for vision models."""
-        low_mem = os.environ.get("LOW_MEMORY_MODE", "").lower() in ("true", "1", "yes")
+        low_mem = os.environ.get("LOW_MEMORY_MODE", "true").lower() in ("true", "1", "yes")
 
         for key, spec in MODEL_SPECS.items():
             if low_mem and key == "vgg16_bn":

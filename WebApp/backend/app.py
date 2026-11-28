@@ -79,7 +79,7 @@ def read_root():
 def health_check():
     global engine
     active_count = len(engine.models) if engine else 0
-    total = active_count if os.environ.get("LOW_MEMORY_MODE", "").lower() in ("true", "1", "yes") else len(MODEL_SPECS)
+    total = active_count if os.environ.get("LOW_MEMORY_MODE", "true").lower() in ("true", "1", "yes") else len(MODEL_SPECS)
     return {
         "status": "healthy" if active_count > 0 else "loading",
         "device": str(engine.device) if engine else "unknown",
