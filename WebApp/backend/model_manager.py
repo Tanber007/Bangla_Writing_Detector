@@ -132,6 +132,19 @@ class MultiModelInferenceEngine:
         for p in candidates:
             if os.path.exists(p) and os.path.isfile(p):
                 return p
+
+        # Cloud fallback: Auto-download from Hugging Face Model Hub if not on local disk
+        hf_repo = os.environ.get("HF_MODEL_REPO", "Tanber5838/banglalekha-ai-models")
+        try:
+            from huggingface_hub import hf_hub_download
+            filename = f"{spec['folder_name']}/{spec['checkpoint_name']}"
+            print(f"📥 Cloud Fallback: Downloading {spec['display_name']} from Hugging Face ({hf_repo}/{filename})...")
+            downloaded = hf_hub_download(repo_id=hf_repo, filename=filename)
+            if os.path.exists(downloaded):
+                return downloaded
+        except Exception as e:
+            print(f"⚠️ Could not download {key} from Hugging Face: {e}")
+
         return None
 
     def _load_all_models(self):
