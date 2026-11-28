@@ -62,6 +62,11 @@ class MultiModelInferenceEngine:
         - ResNet-34 (94.47%) - 81.4 MB
         """
         self.device = torch.device("cpu")
+        try:
+            torch.set_num_threads(2)
+            torch.set_num_interop_threads(1)
+        except Exception:
+            pass
         print(f"⚙️ MultiModelInferenceEngine initializing on: {self.device}", flush=True)
         
         self.models_dir = self._resolve_models_dir(base_models_dir)
@@ -150,7 +155,7 @@ class MultiModelInferenceEngine:
         return None
 
     def _load_all_models(self):
-        """Builds and loads weights for the 3 vision models sequentially with bfloat16 memory optimization."""
+        """Builds and loads weights for the 3 vision models sequentially with FP32 hardware-accelerated inference."""
         self.is_loading = True
         import gc
         for key, spec in MODEL_SPECS.items():
@@ -173,19 +178,18 @@ class MultiModelInferenceEngine:
                 ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
                 state_dict = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
                 
-                # Cast tensors to bfloat16 to halve memory and strip DataParallel 'module.' prefix
+                # Clean keys and delete checkpoint immediately to free memory
                 cleaned_state = {}
                 for k, v in state_dict.items():
                     clean_k = k[7:] if k.startswith("module.") else k
-                    cleaned_state[clean_k] = v.to(torch.bfloat16)
+                    cleaned_state[clean_k] = v
                     
                 del ckpt
                 del state_dict
                 gc.collect()
                 
-                # Instantiate architecture
+                # Instantiate architecture with hardware-accelerated float32
                 model = timm.create_model(spec["timm_arch"], pretrained=False, num_classes=self.num_classes)
-                model.to(torch.bfloat16)
                 model.load_state_dict(cleaned_state)
                 model.eval()
                 
@@ -225,21 +229,21 @@ class MultiModelInferenceEngine:
     def predict(self, tensor: torch.Tensor) -> Dict[str, Any]:
         """
         Runs inference across all active vision models on input tensor [1, 3, 224, 224].
-        Computes soft voting ensemble, agreement metrics, and consensus output.
+        Uses torch.inference_mode() and hardware AVX2 acceleration for sub-second response.
         """
-        tensor = tensor.to(device=self.device, dtype=torch.bfloat16)
+        tensor = tensor.to(device=self.device)
         
         individual_results = {}
         all_probs_list = []
         all_weights_list = []
         model_predictions = {}
         
-        with torch.no_grad():
+        with torch.inference_mode():
             for key, model in self.models.items():
                 spec = MODEL_SPECS[key]
                 t_start = time.time()
                 
-                logits = model(tensor).float()
+                logits = model(tensor)
                 probs = F.softmax(logits, dim=1).cpu().numpy()[0]
                 latency_ms = round((time.time() - t_start) * 1000, 1)
                 
