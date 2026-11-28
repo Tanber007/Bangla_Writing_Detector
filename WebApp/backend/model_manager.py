@@ -148,8 +148,20 @@ class MultiModelInferenceEngine:
         return None
 
     def _load_all_models(self):
-        """Builds and loads weights for all 4 models."""
+        """Builds and loads weights for vision models."""
+        low_mem = os.environ.get("LOW_MEMORY_MODE", "").lower() in ("true", "1", "yes")
+
         for key, spec in MODEL_SPECS.items():
+            if low_mem and key == "vgg16_bn":
+                print("⚡ Low-Memory Cloud Mode: Skipping heavy VGG-16 (513 MB) to stay under Render 512MB RAM ceiling.")
+                self.model_status[key] = {
+                    "loaded": False,
+                    "display_name": spec["display_name"],
+                    "error": "Skipped in Low-Memory Mode (conserves RAM under 512MB)",
+                    "spec": spec
+                }
+                continue
+
             t0 = time.time()
             ckpt_path = self._find_checkpoint_path(key, spec)
             
@@ -199,6 +211,8 @@ class MultiModelInferenceEngine:
                     "description": spec["description"]
                 }
                 print(f"✅ Loaded {spec['display_name']} ({file_size_mb} MB) in {load_time}s")
+                import gc
+                gc.collect()
             except Exception as e:
                 print(f"❌ Failed to load {key}: {e}")
                 self.model_status[key] = {

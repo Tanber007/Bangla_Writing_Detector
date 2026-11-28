@@ -10,3 +10,5 @@ services:
         value: 3.11.0
       - key: HF_MODEL_REPO
         value: Tanber5838/banglalekha-ai-models
+      - key: LOW_MEMORY_MODE
+        value: "true"
