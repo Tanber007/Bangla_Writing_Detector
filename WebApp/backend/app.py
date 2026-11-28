@@ -32,15 +32,13 @@ engine: Optional[MultiModelInferenceEngine] = None
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global engine
-    print("=" * 60)
-    print("🚀 Initializing Multi-Model Engine across 3 vision architectures...")
-    print("=" * 60)
-    engine = MultiModelInferenceEngine()
-    print("=" * 60)
-    print(f"✨ Engine ready! {len(engine.models)}/3 Models loaded on {engine.device}")
-    print("=" * 60)
+    print("=" * 60, flush=True)
+    print("🚀 Initializing Multi-Model Engine (Background Async Loader)...", flush=True)
+    print("=" * 60, flush=True)
+    # Load models in a daemon thread so server binds to $PORT immediately
+    engine = MultiModelInferenceEngine(load_in_background=True)
     yield
-    print("🛑 Shutting down engine...")
+    print("🛑 Shutting down engine...", flush=True)
 
 app = FastAPI(
     title="Bangla Handwriting Recognition API",

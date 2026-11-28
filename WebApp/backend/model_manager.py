@@ -22,16 +22,8 @@ import timm
 from class_mapping import BANGLA_CLASSES, get_class_meta
 
 # Architecture configuration specifications (3 Deep Neural Architectures)
+# Ordered from smallest to largest to minimize startup RAM spike
 MODEL_SPECS = {
-    "densenet121": {
-        "display_name": "DenseNet-121",
-        "timm_arch": "densenet121",
-        "val_acc": 95.15,
-        "weight": 0.38,
-        "folder_name": "densenet121",
-        "checkpoint_name": "best_model.pth",
-        "description": "Dense connectivity with direct feature reuse across all layers."
-    },
     "mobilenetv3_large_100": {
         "display_name": "MobileNetV3-Large",
         "timm_arch": "mobilenetv3_large_100",
@@ -40,6 +32,15 @@ MODEL_SPECS = {
         "folder_name": "mobilenetv3_large_100",
         "checkpoint_name": "best_model.pth",
         "description": "Lightweight depthwise separable convolutions optimized for edge speed."
+    },
+    "densenet121": {
+        "display_name": "DenseNet-121",
+        "timm_arch": "densenet121",
+        "val_acc": 95.15,
+        "weight": 0.38,
+        "folder_name": "densenet121",
+        "checkpoint_name": "best_model.pth",
+        "description": "Dense connectivity with direct feature reuse across all layers."
     },
     "resnet34": {
         "display_name": "ResNet-34",
@@ -53,28 +54,35 @@ MODEL_SPECS = {
 }
 
 class MultiModelInferenceEngine:
-    def __init__(self, base_models_dir: Optional[str] = None):
+    def __init__(self, base_models_dir: Optional[str] = None, load_in_background: bool = False):
         """
         Initializes and loads the 3 vision models into memory:
-        - DenseNet-121 (95.15%)
-        - MobileNetV3-Large (94.71%)
-        - ResNet-34 (94.47%)
+        - MobileNetV3-Large (94.71%) - 16.5 MB
+        - DenseNet-121 (95.15%) - 27.3 MB
+        - ResNet-34 (94.47%) - 81.4 MB
         """
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        print(f"⚙️ MultiModelInferenceEngine initializing on: {self.device}")
+        self.device = torch.device("cpu")
+        print(f"⚙️ MultiModelInferenceEngine initializing on: {self.device}", flush=True)
         
         self.models_dir = self._resolve_models_dir(base_models_dir)
-        print(f"📁 Resolved models directory: {self.models_dir}")
+        print(f"📁 Resolved models directory: {self.models_dir}", flush=True)
         
         # Load class index mapping
         self.class_to_idx, self.idx_to_class = self._load_class_mapping()
         self.num_classes = len(self.class_to_idx)
-        print(f"📚 Loaded class mapping: {self.num_classes} classes")
+        print(f"📚 Loaded class mapping: {self.num_classes} classes", flush=True)
         
         # Load the 3 PyTorch models
         self.models: Dict[str, torch.nn.Module] = {}
         self.model_status: Dict[str, Dict[str, Any]] = {}
-        self._load_all_models()
+        self.is_loading = False
+        
+        if load_in_background:
+            import threading
+            self.loading_thread = threading.Thread(target=self._load_all_models, daemon=True)
+            self.loading_thread.start()
+        else:
+            self._load_all_models()
 
     def _resolve_models_dir(self, user_path: Optional[str]) -> str:
         candidates = [
@@ -142,13 +150,15 @@ class MultiModelInferenceEngine:
         return None
 
     def _load_all_models(self):
-        """Builds and loads weights for the 3 vision models."""
+        """Builds and loads weights for the 3 vision models sequentially with bfloat16 memory optimization."""
+        self.is_loading = True
+        import gc
         for key, spec in MODEL_SPECS.items():
             t0 = time.time()
             ckpt_path = self._find_checkpoint_path(key, spec)
             
             if not ckpt_path:
-                print(f"⚠️ Warning: Checkpoint for {key} not found in {self.models_dir}")
+                print(f"⚠️ Warning: Checkpoint for {key} not found in {self.models_dir}", flush=True)
                 self.model_status[key] = {
                     "loaded": False,
                     "error": f"Checkpoint not found in {self.models_dir}",
@@ -157,21 +167,30 @@ class MultiModelInferenceEngine:
                 continue
 
             try:
-                print(f"⏳ Loading {spec['display_name']} from: {ckpt_path}...")
-                model = timm.create_model(spec["timm_arch"], pretrained=False, num_classes=self.num_classes)
+                print(f"⏳ Loading {spec['display_name']} ({spec['checkpoint_name']})...", flush=True)
                 
-                ckpt = torch.load(ckpt_path, map_location=self.device)
-                state_dict = ckpt["model_state_dict"] if "model_state_dict" in ckpt else ckpt
+                # Load checkpoint dict
+                ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+                state_dict = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
                 
-                # Strip potential 'module.' prefix if trained under DataParallel
+                # Cast tensors to bfloat16 to halve memory and strip DataParallel 'module.' prefix
                 cleaned_state = {}
                 for k, v in state_dict.items():
                     clean_k = k[7:] if k.startswith("module.") else k
-                    cleaned_state[clean_k] = v
+                    cleaned_state[clean_k] = v.to(torch.bfloat16)
                     
+                del ckpt
+                del state_dict
+                gc.collect()
+                
+                # Instantiate architecture
+                model = timm.create_model(spec["timm_arch"], pretrained=False, num_classes=self.num_classes)
+                model.to(torch.bfloat16)
                 model.load_state_dict(cleaned_state)
-                model.to(self.device)
                 model.eval()
+                
+                del cleaned_state
+                gc.collect()
                 
                 # Freeze all parameters for fast inference
                 for p in model.parameters():
@@ -192,23 +211,23 @@ class MultiModelInferenceEngine:
                     "checkpoint_path": ckpt_path,
                     "description": spec["description"]
                 }
-                print(f"✅ Loaded {spec['display_name']} ({file_size_mb} MB) in {load_time}s")
-                import gc
+                print(f"✅ Loaded {spec['display_name']} ({file_size_mb} MB) in {load_time}s [{len(self.models)}/{len(MODEL_SPECS)} Ready]", flush=True)
                 gc.collect()
             except Exception as e:
-                print(f"❌ Failed to load {key}: {e}")
+                print(f"❌ Failed to load {key}: {e}", flush=True)
                 self.model_status[key] = {
                     "loaded": False,
                     "error": str(e),
                     "spec": spec
                 }
+        self.is_loading = False
 
     def predict(self, tensor: torch.Tensor) -> Dict[str, Any]:
         """
-        Runs inference across all 4 loaded models on input tensor [1, 3, 224, 224].
+        Runs inference across all active vision models on input tensor [1, 3, 224, 224].
         Computes soft voting ensemble, agreement metrics, and consensus output.
         """
-        tensor = tensor.to(self.device)
+        tensor = tensor.to(device=self.device, dtype=torch.bfloat16)
         
         individual_results = {}
         all_probs_list = []
@@ -220,7 +239,7 @@ class MultiModelInferenceEngine:
                 spec = MODEL_SPECS[key]
                 t_start = time.time()
                 
-                logits = model(tensor)
+                logits = model(tensor).float()
                 probs = F.softmax(logits, dim=1).cpu().numpy()[0]
                 latency_ms = round((time.time() - t_start) * 1000, 1)
                 
