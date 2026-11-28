@@ -109,7 +109,7 @@ export default function ImageUploader({ onAnalyze, isLoading }) {
         {isLoading ? (
           <>
             <span className="loading loading-spinner loading-sm"></span>
-            Running 4 Vision Models...
+            Running 3 Vision Models...
           </>
         ) : (
           <>

@@ -68,7 +68,7 @@ export default function App() {
 
   const handleClassify = async (imageInput) => {
     if (health?.status !== 'healthy') {
-      setError('Neural models are still initializing in the backend (loading weights). Please wait until the top status indicator shows 4/4 Models Active.');
+      setError('Neural models are still initializing in the backend (loading weights). Please wait until the top status indicator shows Active.');
       return;
     }
     setIsLoading(true);
@@ -117,7 +117,7 @@ export default function App() {
               Bengali Handwritten Character Recognition
             </h1>
             <p className="text-sm text-base-content/70 mt-2">
-              Draw or upload any handwritten letter. All 4 vision models will analyze it in parallel, compare predictions, and compute the champion ensemble decision.
+              Draw or upload any handwritten letter. All 3 vision models will analyze it in parallel, compare predictions, and compute the champion ensemble decision.
             </p>
           </div>
 
@@ -194,10 +194,10 @@ export default function App() {
           <div className="bg-base-200/60 rounded-3xl p-8 border border-base-content/10 flex flex-col items-center justify-center py-16 space-y-4">
             <span className="loading loading-bars loading-lg text-primary"></span>
             <p className="font-semibold text-base text-base-content">
-              Evaluating Across 4 Deep Vision Models...
+              Evaluating Across 3 Deep Vision Models...
             </p>
             <p className="text-xs text-base-content/60 max-w-sm text-center">
-              Running VGG-16 (BN), DenseNet-121, MobileNetV3-Large, and ResNet-34 in parallel with Softmax consensus voting.
+              Running DenseNet-121, MobileNetV3-Large, and ResNet-34 in parallel with Softmax consensus voting.
             </p>
           </div>
         )}
@@ -217,22 +217,18 @@ export default function App() {
         )}
 
         {/* Educational Architecture Info Footer */}
-        <section className="bg-base-200/50 rounded-2xl p-6 border border-base-content/10 grid grid-cols-1 md:grid-cols-4 gap-4 text-xs text-base-content/70">
-          <div>
-            <p className="font-bold text-base-content mb-1">⚡ VGG-16 (BN)</p>
-            <p>Deep stacked 3x3 convolutions with batch normalization. Benchmark leader at 98.27% accuracy.</p>
-          </div>
+        <section className="bg-base-200/50 rounded-2xl p-6 border border-base-content/10 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-base-content/70">
           <div>
             <p className="font-bold text-base-content mb-1">🔬 DenseNet-121</p>
-            <p>Direct feature reuse concatenating layers to preserve subtle handwriting stroke nuances (95.15%).</p>
+            <p>Direct feature reuse concatenating layers to preserve subtle handwriting stroke nuances (95.15% accuracy).</p>
           </div>
           <div>
             <p className="font-bold text-base-content mb-1">📱 MobileNetV3-Large</p>
-            <p>Depthwise separable convolutions optimized for high throughput and sub-15ms edge inference (94.71%).</p>
+            <p>Depthwise separable convolutions optimized for high throughput and sub-15ms edge inference (94.71% accuracy).</p>
           </div>
           <div>
             <p className="font-bold text-base-content mb-1">🧬 ResNet-34</p>
-            <p>Residual skip connections mitigating vanishing gradients across deep handwriting patterns (94.47%).</p>
+            <p>Residual skip connections mitigating vanishing gradients across deep handwriting patterns (94.47% accuracy).</p>
           </div>
         </section>
       </main>

@@ -33,18 +33,18 @@ engine: Optional[MultiModelInferenceEngine] = None
 async def lifespan(app: FastAPI):
     global engine
     print("=" * 60)
-    print("🚀 Initializing Multi-Model Engine across all 4 architectures...")
+    print("🚀 Initializing Multi-Model Engine across 3 vision architectures...")
     print("=" * 60)
     engine = MultiModelInferenceEngine()
     print("=" * 60)
-    print(f"✨ Engine ready! {len(engine.models)}/4 Models loaded on {engine.device}")
+    print(f"✨ Engine ready! {len(engine.models)}/3 Models loaded on {engine.device}")
     print("=" * 60)
     yield
     print("🛑 Shutting down engine...")
 
 app = FastAPI(
     title="Bangla Handwriting Recognition API",
-    description="Multi-Model Vision Suite (VGG-16, DenseNet-121, MobileNetV3, ResNet-34) with Champion Ensemble",
+    description="Multi-Model Vision Suite (DenseNet-121, MobileNetV3, ResNet-34) with Champion Ensemble",
     version="1.0.0",
     lifespan=lifespan
 )
@@ -79,12 +79,11 @@ def read_root():
 def health_check():
     global engine
     active_count = len(engine.models) if engine else 0
-    total = active_count if os.environ.get("LOW_MEMORY_MODE", "true").lower() in ("true", "1", "yes") else len(MODEL_SPECS)
     return {
         "status": "healthy" if active_count > 0 else "loading",
         "device": str(engine.device) if engine else "unknown",
         "active_models": active_count,
-        "total_expected": total
+        "total_expected": len(MODEL_SPECS)
     }
 
 @app.get("/api/models")

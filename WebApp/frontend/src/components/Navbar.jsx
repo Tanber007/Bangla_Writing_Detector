@@ -4,7 +4,7 @@ import { Sparkles, Cpu, BookOpen, Layers, CheckCircle2, AlertCircle } from 'luci
 export default function Navbar({ health, onOpenClassesModal }) {
   const isHealthy = health?.status === 'healthy';
   const activeCount = health?.active_models || 0;
-  const totalCount = health?.total_expected || 4;
+  const totalCount = health?.total_expected || 3;
 
   return (
     <header className="bg-base-200/80 backdrop-blur-md border-b border-base-content/10 sticky top-0 z-40">
@@ -24,7 +24,7 @@ export default function Navbar({ health, onOpenClassesModal }) {
               </span>
             </div>
             <p className="text-xs text-base-content/60 hidden sm:block">
-              Multi-Model Deep Vision Suite • 4 Neural Architectures • 50 Bangla Characters
+              Multi-Model Deep Vision Suite • 3 Neural Architectures • 50 Bangla Characters
             </p>
           </div>
         </div>

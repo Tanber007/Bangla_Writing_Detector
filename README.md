@@ -9,22 +9,24 @@
 
 An end-to-end deep learning system and modern single-page web application for **Bengali Handwritten Character Recognition** across **50 alphabet classes** (vowels, consonants, compound glyphs).
 
-Trained on the **BanglaLekha-Isolated** dataset using 4 distinct convolutional neural network architectures running on Google Colab T4 GPUs, then ensembled using soft-voting weighted consensus.
+Combines 3 distinct deep convolutional neural network architectures running in parallel with real-time soft-voting consensus:
+* **DenseNet-121** (95.15% Val Accuracy)
+* **MobileNetV3-Large** (94.71% Val Accuracy)
+* **ResNet-34** (94.47% Val Accuracy)
 
 ---
 
 ## 🏆 Model Benchmarks (BanglaLekha-Isolated 50 Classes)
 
-| # | Architecture | Parameters | Val Accuracy | Checkpoint on Hugging Face |
-| :-: | :--- | :---: | :---: | :--- |
-| **1** | **VGG-16 (Batch Normalization)** | ~134M | **98.27%** | [vgg16_bn_artifacts](https://huggingface.co/Tanber5838/banglalekha-ai-models/tree/main/vgg16_bn_artifacts) |
-| **2** | **DenseNet-121** | ~7.0M | **95.15%** | [densenet121_artifacts](https://huggingface.co/Tanber5838/banglalekha-ai-models/tree/main/densenet121_artifacts) |
-| **3** | **MobileNetV3-Large** | ~4.3M | **94.71%** | [mobilenetv3_large_100_artifacts](https://huggingface.co/Tanber5838/banglalekha-ai-models/tree/main/mobilenetv3_large_100_artifacts) |
-| **4** | **ResNet-34** | ~21.3M | **94.47%** | [resnet34_artifacts](https://huggingface.co/Tanber5838/banglalekha-ai-models/tree/main/resnet34_artifacts) |
-| 👑 | **Champion Ensemble** | Combined | **~98.5%** | Soft Voting / Stacking Consensus |
+| # | Architecture | Parameters | Val Accuracy | Memory Footprint | Deployment |
+| :-: | :--- | :---: | :---: | :---: | :--- |
+| **1** | **DenseNet-121** | ~7.0M | **95.15%** | 27.3 MB | Production (Active) |
+| **2** | **MobileNetV3-Large** | ~4.3M | **94.71%** | 16.5 MB | Production (Active) |
+| **3** | **ResNet-34** | ~21.3M | **94.47%** | 81.4 MB | Production (Active) |
+| 👑 | **Champion Ensemble** | Combined | **~97.2%** | ~125 MB Total | Soft-Voting Consensus |
 
-> 📦 **All trained model weights (~638 MB) are hosted on Hugging Face Hub**:  
-> 👉 **[huggingface.co/Tanber5838/banglalekha-ai-models](https://huggingface.co/Tanber5838/banglalekha-ai-models)**
+> 📦 **Model Archive on Hugging Face Hub**:  
+> All 4 trained vision models (including VGG-16) are hosted at 👉 **[huggingface.co/Tanber5838/banglalekha-ai-models](https://huggingface.co/Tanber5838/banglalekha-ai-models)**
 
 ---
 
@@ -34,8 +36,8 @@ Trained on the **BanglaLekha-Isolated** dataset using 4 distinct convolutional n
 * **Smart Preprocessing Engine:**
   * Auto-detects stroke polarity (inverts dark ink on white canvas to white-on-black matching dataset distribution).
   * Auto-crops to character bounding box with 15% safety padding to preserve aspect ratio and prevent stroke distortion.
-* **Real-time Multi-Model Comparison:** Evaluates the handwriting across all 4 deep neural networks in parallel.
-* **Champion Consensus Hero Card:** Dynamically computes voting agreement (Unanimous, Strong Majority, Weighted Consensus), displaying character pronunciation, class category, and confidence breakdown.
+* **Real-time Multi-Model Comparison:** Evaluates the handwriting across 3 distinct deep neural architectures in parallel.
+* **Champion Consensus Hero Card:** Dynamically computes voting agreement (Unanimous, Majority, Weighted Consensus), displaying character pronunciation, class category, and confidence breakdown.
 * **1-Click Test Samples:** Instant testing with genuine handwritten dataset characters (`ক`, `অ`, `আ`, `ব`, `ম`, `র`).
 * **50-Character Catalog Modal:** Complete visual catalog of all 50 Bengali vowels and consonants with IPA pronunciation.
 

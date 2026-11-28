@@ -21,7 +21,7 @@ export default function SampleCards({ samples, onSelectSample, isLoading }) {
           Instant 1-Click Test Cards
         </h3>
         <p className="text-xs text-base-content/50 mt-0.5">
-          Click any character below to test all 4 models immediately
+          Click any character below to test all 3 models immediately
         </p>
       </div>
 

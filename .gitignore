@@ -1,4 +1,4 @@
-# Large Model Weights & Archives (Hosted on Hugging Face: Tanber5838/banglalekha-ai-models)
+# Large Model Weights & Archives (VGG-16 is hosted on Hugging Face: Tanber5838/banglalekha-ai-models)
 *.pth
 *.pt
 *.bin
@@ -7,6 +7,10 @@
 *.gz
 *.h5
 *.keras
+
+# Allow the 3 lightweight production models (<100MB each) so Render loads instantly with 0 cloud download:
+!WebApp/backend/models/**/best_model.pth
+!WebApp/backend/models/**/class_to_idx.json
 
 # Virtual environments
 venv/

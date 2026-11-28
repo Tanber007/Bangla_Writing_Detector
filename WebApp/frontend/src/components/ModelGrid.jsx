@@ -48,12 +48,12 @@ export default function ModelGrid({ models, championChar }) {
             Individual Model Breakdown & Comparison
           </h3>
           <p className="text-xs text-base-content/60">
-            Real-time inference outputs across all 4 vision architectures
+            Real-time inference outputs across 3 vision architectures
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {Object.entries(models).map(([key, m]) => {
           const cfg = ARCH_CONFIGS[key] || {
             accent: 'border-base-content/20',

@@ -65,7 +65,7 @@ export default function ChampionCard({ result }) {
               Champion Consensus Decision
             </h2>
             <p className="text-xs text-base-content/60">
-              Aggregated from all 4 Deep Vision Models • {total_latency_ms}ms total latency
+              Aggregated from all 3 Deep Vision Models • {total_latency_ms}ms total latency
             </p>
           </div>
         </div>

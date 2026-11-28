@@ -21,23 +21,14 @@ import timm
 
 from class_mapping import BANGLA_CLASSES, get_class_meta
 
-# Architecture configuration specifications
+# Architecture configuration specifications (3 Deep Neural Architectures)
 MODEL_SPECS = {
-    "vgg16_bn": {
-        "display_name": "VGG-16 (Batch Normalization)",
-        "timm_arch": "vgg16_bn",
-        "val_acc": 98.27,
-        "weight": 0.45,
-        "folder_name": "vgg16_bn_artifacts",
-        "checkpoint_name": "best_model.pth",
-        "description": "Deep localized spatial feature extractor with batch normalization."
-    },
     "densenet121": {
         "display_name": "DenseNet-121",
         "timm_arch": "densenet121",
         "val_acc": 95.15,
-        "weight": 0.25,
-        "folder_name": "densenet121_artifacts",
+        "weight": 0.38,
+        "folder_name": "densenet121",
         "checkpoint_name": "best_model.pth",
         "description": "Dense connectivity with direct feature reuse across all layers."
     },
@@ -45,8 +36,8 @@ MODEL_SPECS = {
         "display_name": "MobileNetV3-Large",
         "timm_arch": "mobilenetv3_large_100",
         "val_acc": 94.71,
-        "weight": 0.15,
-        "folder_name": "mobilenetv3_large_100_artifacts",
+        "weight": 0.30,
+        "folder_name": "mobilenetv3_large_100",
         "checkpoint_name": "best_model.pth",
         "description": "Lightweight depthwise separable convolutions optimized for edge speed."
     },
@@ -54,8 +45,8 @@ MODEL_SPECS = {
         "display_name": "ResNet-34",
         "timm_arch": "resnet34",
         "val_acc": 94.47,
-        "weight": 0.15,
-        "folder_name": "resnet34_artifacts",
+        "weight": 0.32,
+        "folder_name": "resnet34",
         "checkpoint_name": "best_model.pth",
         "description": "Deep residual learning with identity skip connections."
     }
@@ -64,11 +55,10 @@ MODEL_SPECS = {
 class MultiModelInferenceEngine:
     def __init__(self, base_models_dir: Optional[str] = None):
         """
-        Initializes and loads all 4 vision models into memory.
-        Searches candidates:
-        1. base_models_dir (if provided)
-        2. G:\\Rudro\\Hand_Writing_Detector
-        3. Local ./models or ../
+        Initializes and loads the 3 vision models into memory:
+        - DenseNet-121 (95.15%)
+        - MobileNetV3-Large (94.71%)
+        - ResNet-34 (94.47%)
         """
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         print(f"⚙️ MultiModelInferenceEngine initializing on: {self.device}")
@@ -81,7 +71,7 @@ class MultiModelInferenceEngine:
         self.num_classes = len(self.class_to_idx)
         print(f"📚 Loaded class mapping: {self.num_classes} classes")
         
-        # Load all 4 PyTorch models
+        # Load the 3 PyTorch models
         self.models: Dict[str, torch.nn.Module] = {}
         self.model_status: Dict[str, Dict[str, Any]] = {}
         self._load_all_models()
@@ -89,10 +79,10 @@ class MultiModelInferenceEngine:
     def _resolve_models_dir(self, user_path: Optional[str]) -> str:
         candidates = [
             user_path,
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "models")),
             os.environ.get("MODELS_DIR"),
             r"G:\Rudro\Hand_Writing_Detector",
             os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")),
-            os.path.abspath(os.path.join(os.path.dirname(__file__), "models")),
             os.path.abspath(os.path.join(os.path.dirname(__file__), "..")),
             "./models",
             "."
@@ -102,19 +92,22 @@ class MultiModelInferenceEngine:
                 # Verify at least one model artifact folder exists
                 if any(os.path.exists(os.path.join(c, spec["folder_name"])) for spec in MODEL_SPECS.values()):
                     return os.path.abspath(c)
+                if any(os.path.exists(os.path.join(c, f"{spec['folder_name']}_artifacts")) for spec in MODEL_SPECS.values()):
+                    return os.path.abspath(c)
                 if any(os.path.exists(os.path.join(c, k, spec["checkpoint_name"])) for k, spec in MODEL_SPECS.items()):
                     return os.path.abspath(c)
-        return r"G:\Rudro\Hand_Writing_Detector"
+        return os.path.abspath(os.path.join(os.path.dirname(__file__), "models"))
 
     def _load_class_mapping(self):
         """Finds and loads class_to_idx.json from any artifact folder."""
         for spec in MODEL_SPECS.values():
-            cand = os.path.join(self.models_dir, spec["folder_name"], "class_to_idx.json")
-            if os.path.exists(cand):
-                with open(cand, "r", encoding="utf-8") as f:
-                    c2i = json.load(f)
-                i2c = {v: k for k, v in c2i.items()}
-                return c2i, i2c
+            for sub in [spec["folder_name"], f"{spec['folder_name']}_artifacts"]:
+                cand = os.path.join(self.models_dir, sub, "class_to_idx.json")
+                if os.path.exists(cand):
+                    with open(cand, "r", encoding="utf-8") as f:
+                        c2i = json.load(f)
+                    i2c = {v: k for k, v in c2i.items()}
+                    return c2i, i2c
                 
         # Default alphabetical mapping ('1' -> 0, '10' -> 1, etc.)
         class_folders = sorted([str(i) for i in range(1, 51)], key=lambda x: (str(x)))
@@ -124,8 +117,9 @@ class MultiModelInferenceEngine:
 
     def _find_checkpoint_path(self, key: str, spec: dict) -> Optional[str]:
         candidates = [
-            os.path.join(self.models_dir, spec["folder_name"], spec["checkpoint_name"]),
             os.path.join(self.models_dir, key, spec["checkpoint_name"]),
+            os.path.join(self.models_dir, spec["folder_name"], spec["checkpoint_name"]),
+            os.path.join(self.models_dir, f"{spec['folder_name']}_artifacts", spec["checkpoint_name"]),
             os.path.join(self.models_dir, f"{key}.pth"),
             os.path.join(self.models_dir, spec["checkpoint_name"])
         ]
@@ -137,7 +131,7 @@ class MultiModelInferenceEngine:
         hf_repo = os.environ.get("HF_MODEL_REPO", "Tanber5838/banglalekha-ai-models")
         try:
             from huggingface_hub import hf_hub_download
-            filename = f"{spec['folder_name']}/{spec['checkpoint_name']}"
+            filename = f"{spec['folder_name']}_artifacts/{spec['checkpoint_name']}"
             print(f"📥 Cloud Fallback: Downloading {spec['display_name']} from Hugging Face ({hf_repo}/{filename})...")
             downloaded = hf_hub_download(repo_id=hf_repo, filename=filename)
             if os.path.exists(downloaded):
@@ -148,20 +142,8 @@ class MultiModelInferenceEngine:
         return None
 
     def _load_all_models(self):
-        """Builds and loads weights for vision models."""
-        low_mem = os.environ.get("LOW_MEMORY_MODE", "true").lower() in ("true", "1", "yes")
-
+        """Builds and loads weights for the 3 vision models."""
         for key, spec in MODEL_SPECS.items():
-            if low_mem and key == "vgg16_bn":
-                print("⚡ Low-Memory Cloud Mode: Skipping heavy VGG-16 (513 MB) to stay under Render 512MB RAM ceiling.")
-                self.model_status[key] = {
-                    "loaded": False,
-                    "display_name": spec["display_name"],
-                    "error": "Skipped in Low-Memory Mode (conserves RAM under 512MB)",
-                    "spec": spec
-                }
-                continue
-
             t0 = time.time()
             ckpt_path = self._find_checkpoint_path(key, spec)
             
